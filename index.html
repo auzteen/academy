@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Football Academy Revenue Calculator </title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 20px; background: #f4f4f4; }
+  h2 { color: #333; }
+  input, button { margin: 5px 0; padding: 5px; width: 150px; }
+  button { cursor: pointer; background: #3498db; color: white; border: none; border-radius: 4px; }
+  .result { margin-top: 20px; font-weight: bold; background: #fff; padding: 15px; border-radius: 6px; }
+  .chart-container { margin-top: 20px; width: 100%; max-width: 800px; border: 1px solid #ccc; height: 40px; display: flex; border-radius: 6px; overflow: hidden; }
+  .chart-segment { height: 100%; text-align: center; color: white; line-height: 40px; font-size: 12px; overflow: hidden; }
+  .partner { background-color: #3498db; }
+  .director { background-color: #2ecc71; }
+  .reserve { background-color: #e67e22; }
+  .incentive { background-color: #1abc9c; }
+  .founder { background-color: #f39c12; }
+  .investor { background-color: #9b59b6; }
+</style>
+</head>
+<body>
+
+<h2>Football Academy Revenue Calculator</h2>
+
+<label>Total Revenue ($): </label>
+<input type="number" id="revenue" value="200000"><br>
+
+<label>Partner Clubs/Agents (%): </label>
+<input type="number" id="partners" value="20"><br>
+
+<label>Sport Director/Scout Pay (%): </label>
+<input type="number" id="scout" value="10"><br>
+
+<label>Business Reserve (%): </label>
+<input type="number" id="reserve" value="0"><br>
+
+<label>Staff/Scout Incentives (%): </label>
+<input type="number" id="incentives" value="0"><br>
+
+<label>Founder Equity (%): </label>
+<input type="number" id="founder" value="80"><br>
+
+<label>Investor 1 Equity (%): </label>
+<input type="number" id="investor1" value="20"><br>
+
+<label>Investor 2 Equity (%): </label>
+<input type="number" id="investor2" value="0"><br>
+
+<button onclick="calculate()">Calculate</button>
+
+<div class="result" id="result"></div>
+<div class="chart-container" id="chart"></div>
+
+<script>
+function calculate() {
+  const revenue = parseFloat(document.getElementById('revenue').value);
+  const partnerPct = parseFloat(document.getElementById('partners').value);
+  const scoutPct = parseFloat(document.getElementById('scout').value);
+  const reservePct = Math.min(parseFloat(document.getElementById('reserve').value), 35);
+  const incentivesPct = Math.min(parseFloat(document.getElementById('incentives').value), 5);
+  const founderPct = parseFloat(document.getElementById('founder').value);
+  const investor1Pct = parseFloat(document.getElementById('investor1').value);
+  const investor2Pct = parseFloat(document.getElementById('investor2').value);
+
+  // Step 1: Mandatory deductions
+  const partnerCash = revenue * partnerPct / 100;
+  const scoutCash = revenue * scoutPct / 100;
+  const afterMandatory = revenue - partnerCash - scoutCash;
+
+  // Step 2: Equity payouts before founder contributions
+  const totalEquityPct = founderPct + investor1Pct + investor2Pct;
+  let founderCash = afterMandatory * (founderPct / totalEquityPct);
+  const investor1Cash = afterMandatory * (investor1Pct / totalEquityPct);
+  const investor2Cash = afterMandatory * (investor2Pct / totalEquityPct);
+
+  // Step 3: Founder-funded reserve & incentives
+  const requestedReserve = revenue * (reservePct / 100);
+  const requestedIncentives = revenue * (incentivesPct / 100);
+  const totalRequested = requestedReserve + requestedIncentives;
+  const founderCap = founderCash * 0.5; // 50% max of founder payout
+  const founderContribution = Math.min(totalRequested, founderCap);
+
+  // Allocate proportionally within founder contribution
+  const totalRequestedPositive = totalRequested > 0 ? totalRequested : 1;
+  const reserveCash = founderContribution * (requestedReserve / totalRequestedPositive);
+  const incentivesCash = founderContribution * (requestedIncentives / totalRequestedPositive);
+
+  founderCash -= founderContribution; // founder pays reserve + incentives
+
+  // Step 4: Display results
+  const resultDiv = document.getElementById('result');
+  resultDiv.innerHTML = `
+    <b>Total Revenue:</b> $${revenue.toFixed(2)}<br>
+    <b>Partner Clubs/Agents:</b> $${partnerCash.toFixed(2)}<br>
+    <b>Sport Director/Scout Pay:</b> $${scoutCash.toFixed(2)}<br>
+    <b>Business Reserve:</b> $${reserveCash.toFixed(2)}<br>
+    <b>Staff/Scout Incentives:</b> $${incentivesCash.toFixed(2)}<br>
+    <b>Founder Cash:</b> $${founderCash.toFixed(2)}<br>
+    <b>Investor 1 Cash:</b> $${investor1Cash.toFixed(2)}<br>
+    <b>Investor 2 Cash:</b> $${investor2Cash.toFixed(2)}<br>
+    <b>Total Founder Contribution:</b> $${founderContribution.toFixed(2)}
+  `;
+
+  // Step 5: Visual flow chart
+  const chart = document.getElementById('chart');
+  chart.innerHTML = '';
+  const segments = [
+    {label:'Partner', value: partnerCash, className:'partner'},
+    {label:'Director', value: scoutCash, className:'director'},
+    {label:'Reserve', value: reserveCash, className:'reserve'},
+    {label:'Incentives', value: incentivesCash, className:'incentive'},
+    {label:'Founder', value: founderCash, className:'founder'},
+    {label:'Investor', value: investor1Cash + investor2Cash, className:'investor'}
+  ];
+
+  segments.forEach(seg => {
+    const width = (seg.value / revenue) * 100;
+    if(width > 0.5){
+      const div = document.createElement('div');
+      div.className = `chart-segment ${seg.className}`;
+      div.style.width = `${width}%`;
+      div.textContent = `${seg.label}: $${seg.value.toFixed(0)}`;
+      chart.appendChild(div);
+    }
+  });
+}
+</script>
+
+</body>
+</html>
+
